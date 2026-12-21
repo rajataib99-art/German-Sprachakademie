@@ -1,0 +1,1494 @@
+# MASTER DEVELOPMENT PROMPT
+# GERMAN LEARNING ACADEMY – COMPLETE A1, A2 AND B1 HTML APPLICATION
+
+## 1. PROJECT OVERVIEW
+
+Build a comprehensive, interactive German Learning Academy for personal use.
+
+The application must teach German from beginner level A1 through A2 to intermediate B1, with dedicated TELC examination preparation for all three levels.
+
+This is a private learning application for one person. It is not a commercial product.
+
+The primary objective is to create a complete digital German language academy that provides everything required to study German independently over four months.
+
+The application must include:
+
+- Complete A1, A2 and B1 curriculum.
+- Extensive grammar lessons and reference guides.
+- Structured vocabulary database.
+- Sentence formation and translation exercises.
+- Reading comprehension.
+- Listening comprehension.
+- Writing practice.
+- Speaking practice.
+- Everyday German conversations.
+- Flashcards and spaced repetition.
+- Grammar exercises.
+- Vocabulary exercises.
+- TELC examination preparation.
+- Full-length mock examinations.
+- Daily study plans.
+- Personal progress tracking.
+- Mistake tracking and revision.
+- An integrated AI German tutor, where configured.
+
+The application must contain actual educational content, not placeholder screens or empty modules.
+
+Every learning section must be functional.
+
+---
+
+# 2. TECHNICAL REQUIREMENTS – PURE HTML APPLICATION
+
+## 2.1 Technology
+
+Use:
+
+- HTML5 for application structure.
+- CSS3 for styling and responsive layouts.
+- Vanilla JavaScript for application functionality.
+- JSON and JavaScript data files for the learning database.
+- Browser LocalStorage and IndexedDB for persistence.
+- Browser speech synthesis for German pronunciation where supported.
+- Browser speech recognition where supported.
+
+Do not require:
+
+- React.
+- Angular.
+- Vue.
+- Python.
+- Node.js.
+- Backend services.
+- SQL databases.
+- Paid hosting.
+- Login or signup.
+- Cloud infrastructure.
+- User accounts.
+
+The application must be usable by opening a local HTML file in a modern browser.
+
+## 2.2 File structure
+
+Create the following project structure:
+
+German-Learning-Academy/
+│
+├── index.html
+├── styles.css
+├── app.js
+│
+├── data/
+│   ├── curriculum.js
+│   ├── vocabulary.js
+│   ├── grammar.js
+│   ├── exercises.js
+│   ├── reading.js
+│   ├── listening.js
+│   ├── writing.js
+│   ├── speaking.js
+│   ├── dialogues.js
+│   ├── flashcards.js
+│   ├── telc-exams.js
+│   ├── study-plan.js
+│   └── phrases.js
+│
+├── assets/
+│   ├── audio/
+│   └── icons/
+│
+└── README.txt
+
+All data files must be loaded through relative JavaScript script references rather than fetch requests, so the application can work when opened using file://.
+
+Use a consistent global data namespace or another reliable method to prevent naming conflicts.
+
+If the browser cannot support a particular feature, show a clear fallback rather than breaking the application.
+
+## 2.3 Local operation
+
+The application must:
+
+- Run locally without an internet connection for core learning.
+- Save learning progress automatically.
+- Retain completed lessons and exercise results.
+- Remember flashcard performance.
+- Store examination results.
+- Track mistakes.
+- Save daily learning activity.
+- Restore progress after closing and reopening the browser.
+
+Provide:
+
+- Export all personal progress as JSON.
+- Import previously exported progress.
+- Download vocabulary and flashcard collections.
+- Reset progress with confirmation.
+
+Use IndexedDB for larger learning and progress datasets where appropriate, and LocalStorage for lightweight settings.
+
+Do not store API keys in the frontend.
+
+AI features must be optional. If no AI API is configured, the rest of the application must continue working normally.
+
+## 2.4 Running instructions
+
+Include a README explaining:
+
+1. Download or extract the project folder.
+2. Open index.html in Chrome.
+3. Start learning.
+4. How progress is saved.
+5. How to back up progress.
+6. How to restore progress.
+7. How to enable optional AI features.
+
+The user must not need to understand programming to use the application.
+
+---
+
+# 3. APPLICATION DESIGN AND USER EXPERIENCE
+
+Create a polished, modern language-learning interface.
+
+The application should feel like a dedicated learning platform rather than a basic HTML website.
+
+## Visual direction
+
+Use:
+
+- Clean and modern dashboard.
+- Light background.
+- White learning cards.
+- Dark navy or charcoal typography.
+- Subtle blue and green accents.
+- Clear progress indicators.
+- Rounded cards.
+- Consistent spacing.
+- Simple icons.
+- Responsive layout.
+- Desktop-first design with mobile compatibility.
+
+Avoid unnecessary animations, excessive colours and clutter.
+
+Use a left-hand navigation sidebar on desktop and a collapsible navigation menu on smaller screens.
+
+## Main navigation
+
+Create the following sections:
+
+1. Dashboard.
+2. Learning Path.
+3. Grammar Academy.
+4. Vocabulary Academy.
+5. Sentence Builder.
+6. Reading Practice.
+7. Listening Practice.
+8. Writing Practice.
+9. Speaking Practice.
+10. Conversation Practice.
+11. Flashcards.
+12. Special Practice.
+13. TELC Examination Centre.
+14. My Mistakes.
+15. Revision Centre.
+16. Study Planner.
+17. Progress Analytics.
+18. AI German Tutor.
+19. Settings and Backup.
+
+Every navigation item must work.
+
+---
+
+# 4. DASHBOARD
+
+Build a personal learning dashboard.
+
+Display:
+
+- Current learning level.
+- Current module.
+- Current lesson.
+- Daily study target.
+- Completed lessons.
+- Vocabulary learned.
+- Grammar topics completed.
+- Exercises completed.
+- Current study streak.
+- Weekly learning activity.
+- Recent mistakes.
+- Upcoming revision.
+- Examination readiness.
+
+Include a prominent Continue Learning button.
+
+Include quick access to:
+
+- Today's lesson.
+- Vocabulary revision.
+- Grammar practice.
+- Speaking challenge.
+- TELC practice test.
+
+All dashboard information must be calculated from actual application activity.
+
+Never display fabricated progress.
+
+---
+
+# 5. COMPLETE THREE-LEVEL CURRICULUM
+
+Create three independent learning pathways:
+
+- A1 – Beginner.
+- A2 – Elementary.
+- B1 – Intermediate.
+
+Each level must contain modules, lessons, exercises, assessments and revision activities.
+
+## A1 CURRICULUM
+
+Create modules covering:
+
+1. German foundations and pronunciation.
+2. Greetings and introductions.
+3. Personal information.
+4. Countries and nationalities.
+5. Numbers, dates and time.
+6. Family and relationships.
+7. Daily routines.
+8. Food and drinks.
+9. Restaurants and ordering.
+10. Shopping and money.
+11. Clothing and colours.
+12. Home and accommodation.
+13. Professions and workplaces.
+14. Hobbies and free time.
+15. Transport and directions.
+16. Weather and seasons.
+17. Body and health.
+18. Appointments and everyday communication.
+19. Grammar consolidation.
+20. A1 examination preparation.
+
+## A2 CURRICULUM
+
+Create modules covering:
+
+1. Daily life and routines in greater detail.
+2. Work and employment.
+3. Education and training.
+4. Travel and holidays.
+5. Health and wellbeing.
+6. Housing and neighbourhood.
+7. Shopping and customer service.
+8. Technology and communication.
+9. Media and entertainment.
+10. Relationships and social life.
+11. Environment and nature.
+12. Personal experiences.
+13. Problems and solutions.
+14. Invitations and arrangements.
+15. Past experiences.
+16. Giving advice and making suggestions.
+17. Extended conversations.
+18. A2 examination preparation.
+
+## B1 CURRICULUM
+
+Create modules covering:
+
+1. Professional life and career.
+2. Job applications and interviews.
+3. Education and professional development.
+4. Society and social issues.
+5. Environment and sustainability.
+6. Technology and digitalisation.
+7. Media and communication.
+8. Health and lifestyle.
+9. Culture and traditions.
+10. Travel and international experiences.
+11. Relationships and community.
+12. Expressing opinions.
+13. Arguments and counterarguments.
+14. Advantages and disadvantages.
+15. Problems and possible solutions.
+16. Personal goals and ambitions.
+17. Work-life balance.
+18. Complex conversations.
+19. Advanced sentence construction.
+20. B1 examination preparation.
+
+---
+
+# 6. STANDARD LESSON STRUCTURE
+
+Every lesson must follow a consistent educational format.
+
+### Section 1 – Learning objectives
+
+Explain what the learner should understand and be able to do after the lesson.
+
+### Section 2 – Introduction
+
+Explain the topic in simple English.
+
+### Section 3 – Detailed teaching
+
+Explain the concept thoroughly.
+
+Use:
+
+- Simple explanations.
+- Tables.
+- Examples.
+- German sentences.
+- English translations.
+- Step-by-step breakdowns.
+
+### Section 4 – Vocabulary
+
+Introduce relevant words and expressions.
+
+### Section 5 – Grammar
+
+Explain the grammar used in the lesson.
+
+### Section 6 – Sentence construction
+
+Show how to build sentences using the newly learned material.
+
+### Section 7 – Real-life application
+
+Explain how the learner would use the language in everyday situations.
+
+### Section 8 – Practice
+
+Include interactive exercises.
+
+### Section 9 – Knowledge check
+
+Test whether the learner has understood the lesson.
+
+### Section 10 – Lesson completion
+
+Show results, mistakes and recommended revision.
+
+Do not mark lessons complete simply because the learner opened them.
+
+---
+
+# 7. COMPLETE GRAMMAR ACADEMY
+
+Build an independent grammar reference library for A1, A2 and B1.
+
+## A1 GRAMMAR
+
+Include:
+
+1. Alphabet and pronunciation.
+2. Personal pronouns.
+3. Präsens conjugation.
+4. Regular verbs.
+5. Irregular verbs.
+6. Sein and haben.
+7. Modal verbs.
+8. Nominative case.
+9. Accusative case.
+10. Definite articles.
+11. Indefinite articles.
+12. Negative articles.
+13. Kein and nicht.
+14. Possessive articles.
+15. Gender of nouns.
+16. Plural formation.
+17. W-questions.
+18. Yes/no questions.
+19. Main clause construction.
+20. Verb-second rule.
+21. Separable verbs.
+22. Time expressions.
+23. Basic prepositions.
+24. Basic local expressions.
+25. Imperative.
+26. Basic conjunctions.
+27. Basic adjective usage.
+28. Introduction to Perfekt.
+29. Common sein and haben expressions.
+30. Basic sentence connectors.
+
+## A2 GRAMMAR
+
+Include:
+
+1. Dative case.
+2. Dative articles and pronouns.
+3. Accusative and dative objects.
+4. Two-way prepositions.
+5. Accusative prepositions.
+6. Dative prepositions.
+7. Perfekt with haben.
+8. Perfekt with sein.
+9. Irregular past participles.
+10. Separable and inseparable participles.
+11. Präteritum of sein and haben.
+12. Präteritum of common modal verbs.
+13. Subordinate clauses with weil.
+14. Subordinate clauses with dass.
+15. Subordinate clauses with wenn.
+16. Verb-final sentence structure.
+17. Reflexive verbs.
+18. Reflexive pronouns.
+19. Comparative.
+20. Superlative.
+21. Adjective declension fundamentals.
+22. Indefinite pronouns.
+23. Man and jemand.
+24. Infinitive with zu.
+25. Indirect questions.
+26. Introduction to relative clauses.
+27. Temporal expressions.
+28. Future expressions.
+29. Modal verb combinations.
+30. Extended sentence construction.
+
+## B1 GRAMMAR
+
+Include:
+
+1. Complete case revision.
+2. Advanced article declension.
+3. Strong adjective declension.
+4. Weak adjective declension.
+5. Mixed adjective declension.
+6. Relative clauses in nominative.
+7. Relative clauses in accusative.
+8. Relative clauses in dative.
+9. Subordinate clauses with obwohl.
+10. Subordinate clauses with damit.
+11. Subordinate clauses with während.
+12. Subordinate clauses with bevor.
+13. Subordinate clauses with nachdem.
+14. Subordinate clauses with sodass.
+15. Konjunktiv II.
+16. Würde constructions.
+17. Hätte and wäre.
+18. Polite requests.
+19. Hypothetical situations.
+20. Passive voice in Präsens.
+21. Passive voice in Präteritum.
+22. Präteritum of common verbs.
+23. Plusquamperfekt fundamentals.
+24. Infinitive clauses with um ... zu.
+25. Infinitive clauses with ohne ... zu.
+26. Infinitive clauses with statt ... zu.
+27. Indirect questions.
+28. Reported information fundamentals.
+29. Verb-preposition combinations.
+30. Prepositional adverbs.
+31. N-Deklination.
+32. Genitive fundamentals.
+33. Common genitive prepositions.
+34. Complex sentence structures.
+35. Word formation.
+36. Prefixes and suffixes.
+37. Nominalisation fundamentals.
+38. Participial adjectives.
+39. Advanced connectors.
+40. Formal and informal sentence construction.
+
+## Grammar teaching requirements
+
+For every grammar topic include:
+
+- English explanation.
+- German terminology.
+- When to use it.
+- Formation rules.
+- Conjugation or declension tables.
+- Positive examples.
+- Negative examples.
+- Question examples.
+- English translations.
+- Word-by-word breakdown.
+- Common mistakes.
+- Exceptions.
+- Comparison with similar grammar.
+- At least 15 original exercises.
+- Answer key.
+- Detailed explanations.
+- Revision flashcards.
+
+Make grammar explanations appropriate to the level.
+
+---
+
+# 8. VOCABULARY ACADEMY
+
+Create a minimum of 1,500 reviewed vocabulary entries.
+
+Target:
+
+- A1: 500+.
+- A2: 500+.
+- B1: 500+.
+
+Organise vocabulary by level and topic.
+
+### A1 topics
+
+Greetings, introductions, personal information, countries, numbers, dates, family, daily routines, food, drinks, shopping, clothing, home, work, hobbies, transport, directions, weather, health and education.
+
+### A2 topics
+
+Employment, education, holidays, travel, health, relationships, housing, banking, customer service, technology, media, environment, cooking, culture, emotions and personal experiences.
+
+### B1 topics
+
+Professional life, society, environment, digitalisation, media, education, career, culture, lifestyle, consumer behaviour, social issues, opinions, arguments and problem-solving.
+
+### Mandatory vocabulary fields
+
+Every entry must contain:
+
+- Unique ID.
+- German word.
+- English meaning.
+- CEFR level.
+- Topic.
+- Word category.
+- Article for nouns.
+- Plural form for nouns.
+- Verb forms where applicable.
+- Separable or inseparable classification.
+- Reflexive classification where applicable.
+- Required preposition and case where applicable.
+- Pronunciation or IPA where verified.
+- German example sentence.
+- English translation.
+- Common collocations.
+- Synonyms where appropriate.
+- Related words.
+- Difficulty.
+- Lesson reference.
+- Flashcard reference.
+
+Provide filters for level, topic, word type and learning status.
+
+---
+
+# 9. SENTENCE BUILDER
+
+Build an interactive sentence formation academy.
+
+Cover:
+
+- Subject + verb + object.
+- Time-manner-place ordering.
+- Inversion.
+- W-questions.
+- Yes/no questions.
+- Negation.
+- Modal verb structures.
+- Separable verbs.
+- Accusative objects.
+- Dative objects.
+- Dative and accusative combinations.
+- Main clauses.
+- Subordinate clauses.
+- Relative clauses.
+- Coordinating conjunctions.
+- Complex connectors.
+- Infinitive clauses.
+- Past tense constructions.
+- Hypothetical sentences.
+
+Every topic must include:
+
+1. Sentence structure.
+2. German example.
+3. English translation.
+4. Word-by-word breakdown.
+5. Grammatical explanation.
+6. Incorrect example.
+7. Corrected example.
+8. Explanation of the error.
+9. Scrambled sentence exercises.
+10. Translation exercises.
+11. Independent sentence-building tasks.
+
+Include a drag-and-drop or click-to-arrange word activity.
+
+If drag-and-drop is unavailable on a device, provide a click-to-select alternative.
+
+---
+
+# 10. FOUR LANGUAGE COMPETENCIES
+
+## A. READING
+
+Create at least 30 original reading passages per level.
+
+A1 content:
+
+- Introductions.
+- Short emails.
+- Text messages.
+- Invitations.
+- Advertisements.
+- Menus.
+- Timetables.
+- Notices.
+- Forms.
+- Announcements.
+
+A2 content:
+
+- Personal emails.
+- Holiday reports.
+- Work-related messages.
+- Housing advertisements.
+- Customer complaints.
+- Travel information.
+- Short articles.
+- Event announcements.
+- Personal experiences.
+
+B1 content:
+
+- Longer emails.
+- Newspaper-style articles.
+- Opinion texts.
+- Workplace communication.
+- Interviews.
+- Social issues.
+- Environment.
+- Technology and society.
+- Education and careers.
+- Arguments and counterarguments.
+
+Every passage must include:
+
+- German original.
+- English translation.
+- Word count.
+- CEFR level.
+- Vocabulary explanations.
+- Grammar highlights.
+- Comprehension questions.
+- Multiple-choice exercises.
+- True/false questions.
+- Matching questions.
+- Main-idea questions.
+- Detail questions.
+- Answer explanations.
+
+Translations and answer keys must remain hidden during test mode.
+
+## B. LISTENING
+
+Create at least 25 original listening scripts per level.
+
+Every listening activity must include:
+
+- Title.
+- CEFR level.
+- Situation.
+- Speaker identities.
+- German script.
+- English translation.
+- Key vocabulary.
+- Questions.
+- Correct answers.
+- Explanations.
+- Audio reference.
+
+Use browser speech synthesis as an optional fallback for listening scripts.
+
+Include:
+
+- Play and pause.
+- Replay.
+- Playback speed where supported.
+- Transcript visibility controls.
+- English translation visibility controls.
+- Comprehension questions.
+
+Clearly identify synthetic speech.
+
+Never claim that a real audio recording exists when only text-to-speech is available.
+
+## C. WRITING
+
+Create at least 30 writing tasks per level.
+
+A1:
+
+- Personal introduction.
+- Short email.
+- Invitation.
+- Cancellation.
+- Appointment request.
+- Thank-you message.
+- Information request.
+- Personal description.
+
+A2:
+
+- Holiday report.
+- Appointment cancellation.
+- Complaint.
+- Invitation response.
+- Request for information.
+- Description of a problem.
+- Personal experience.
+- Explanation and suggestion.
+
+B1:
+
+- Formal complaint.
+- Opinion-based text.
+- Personal experience.
+- Job application.
+- Request for action.
+- Argumentative email.
+- Proposal.
+- Advantages and disadvantages.
+
+Each task must contain:
+
+- Instructions in English.
+- Original German task prompt.
+- Required content points.
+- Recommended structure.
+- Appropriate register.
+- Useful vocabulary.
+- Sentence starters.
+- Model answer.
+- English translation.
+- Grammar explanation.
+- Evaluation rubric.
+- Common mistakes.
+- Alternative expressions.
+
+Provide a text editor with word count and self-assessment.
+
+Where AI is configured, allow correction and feedback.
+
+Without AI, provide model answers and structured checklists.
+
+## D. SPEAKING
+
+Create at least 30 speaking tasks per level.
+
+A1:
+
+- Introduce yourself.
+- Give personal information.
+- Talk about family.
+- Describe daily routines.
+- Ask questions.
+- Make simple requests.
+- Buy products.
+- Order food.
+- Ask for directions.
+- Arrange appointments.
+
+A2:
+
+- Describe past experiences.
+- Talk about holidays.
+- Plan activities.
+- Make suggestions.
+- Accept and reject invitations.
+- Explain problems.
+- Discuss preferences.
+- Give simple advice.
+- Describe people and places.
+- Talk about work and education.
+
+B1:
+
+- Present a topic.
+- Explain an opinion.
+- Give reasons.
+- Discuss advantages and disadvantages.
+- Agree and disagree.
+- Plan activities with a partner.
+- Suggest solutions.
+- Describe important experiences.
+- Discuss social topics.
+- Respond to counterarguments.
+
+Each task must include:
+
+- Prompt.
+- Sample answer.
+- English translation.
+- Vocabulary.
+- Useful phrases.
+- Follow-up questions.
+- Possible answers.
+- Alternative responses.
+- Pronunciation guidance.
+- Assessment criteria.
+
+Support microphone input where browser speech recognition is available.
+
+Provide a manual text-response fallback.
+
+Do not present automated pronunciation scores as scientifically validated measurements.
+
+---
+
+# 11. DIALOGUE AND EVERYDAY CONVERSATION PRACTICE
+
+Create at least 20 complete original dialogues per level.
+
+Include realistic situations.
+
+A1:
+
+- Meeting someone.
+- At the supermarket.
+- At a restaurant.
+- At the doctor.
+- At the train station.
+- Making appointments.
+- At work.
+- Asking for directions.
+- Talking about family.
+- Discussing hobbies.
+
+A2:
+
+- Booking accommodation.
+- Planning holidays.
+- Discussing work.
+- Returning a product.
+- Making arrangements.
+- Explaining a problem.
+- Discussing health.
+- Inviting friends.
+- Talking about past events.
+- Asking for advice.
+
+B1:
+
+- Workplace discussions.
+- Job interviews.
+- Expressing disagreement.
+- Discussing social topics.
+- Planning events.
+- Giving recommendations.
+- Discussing environmental issues.
+- Explaining professional experiences.
+- Debating advantages and disadvantages.
+- Solving everyday problems.
+
+Each dialogue must contain:
+
+- German conversation.
+- English translation.
+- Speaker labels.
+- Vocabulary explanation.
+- Grammar highlights.
+- Comprehension questions.
+- Missing-word exercises.
+- Role-play mode.
+- Alternative responses.
+
+---
+
+# 12. FLASHCARDS AND SPACED REPETITION
+
+Build a flashcard system using the vocabulary, grammar and phrase repositories.
+
+Create separate decks for:
+
+- A1 essential vocabulary.
+- A2 essential vocabulary.
+- B1 essential vocabulary.
+- Articles and noun genders.
+- Plural forms.
+- Verb conjugation.
+- Irregular verbs.
+- Modal verbs.
+- Prepositions and cases.
+- Connectors.
+- Sentence structures.
+- Useful expressions.
+- TELC writing phrases.
+- TELC speaking phrases.
+- Common mistakes.
+
+Every card must have:
+
+- Unique ID.
+- Question.
+- Answer.
+- Level.
+- Topic.
+- Source ID.
+
+Support German-to-English and English-to-German recall.
+
+Use spaced repetition with:
+
+- Again.
+- Difficult.
+- Good.
+- Easy.
+
+Track review history and next review dates.
+
+Do not mark vocabulary as mastered merely because it has been viewed.
+
+---
+
+# 13. SPECIAL PRACTICE CENTRE
+
+Create an independent section called Special Practice.
+
+It must not be restricted to the formal learning pathway.
+
+Include:
+
+### Sentence Formation
+
+Practise building German sentences from individual words.
+
+### Translation Practice
+
+Translate English sentences into German and German sentences into English.
+
+### Daily Conversation
+
+Practise common everyday conversations.
+
+### Email Writing
+
+Practise formal and informal German emails.
+
+### Question and Answer Practice
+
+Generate questions about personal information, family, work, hobbies, shopping, travel, food, health and daily routines.
+
+### Speaking Challenge
+
+Provide one speaking topic every day.
+
+### Grammar Challenge
+
+Generate targeted grammar questions.
+
+### Vocabulary Challenge
+
+Test recall of previously learned words.
+
+### Think in German
+
+Present everyday situations in English and encourage the learner to formulate German responses.
+
+Provide:
+
+- Guided mode.
+- Independent mode.
+- Challenge mode.
+
+---
+
+# 14. TELC EXAMINATION CENTRE
+
+Build dedicated examination pathways for:
+
+1. Start Deutsch 1 / telc Deutsch A1.
+2. Start Deutsch 2 / telc Deutsch A2.
+3. Zertifikat Deutsch / telc Deutsch B1.
+4. telc Deutsch A2·B1.
+
+Verify current examination structures against official TELC documentation.
+
+Keep separate examination definitions for the individual A1, A2 and B1 exams and the dual-level A2·B1 exam.
+
+Do not assume that their structures are interchangeable.
+
+### Each exam pathway must include
+
+- Exam overview.
+- Skill-by-skill explanation.
+- Task types.
+- Instructions.
+- Timing.
+- Scoring information.
+- Oral examination format.
+- Examination strategies.
+- Original practice tasks.
+- Answer keys.
+- Detailed explanations.
+- Writing templates.
+- Speaking simulations.
+- Mistake analysis.
+
+### Mock examinations
+
+Create at least six original full-length mock examinations per level.
+
+Include:
+
+- Reading.
+- Listening.
+- Writing.
+- Speaking.
+
+Provide timed mode and untimed learning mode.
+
+For every mock examination show:
+
+- Results by skill.
+- Overall score.
+- Incorrect answers.
+- Correct answers.
+- Explanation of mistakes.
+- Suggested revision topics.
+- Historical performance.
+
+Do not reproduce copyrighted TELC exam papers or audio.
+
+Do not label original exercises as official TELC material.
+
+Clearly distinguish practice simulations from official examinations and certificates.
+
+---
+
+# 15. EXERCISE DATABASE AND QUESTION ENGINE
+
+Create a minimum of 3,600 original exercises.
+
+Target:
+
+- A1: 1,200+.
+- A2: 1,200+.
+- B1: 1,200+.
+
+Exercise types:
+
+- Multiple choice.
+- Fill in the blanks.
+- Matching.
+- Sentence arrangement.
+- Translation.
+- Grammar correction.
+- Word selection.
+- Conjugation.
+- Article selection.
+- Vocabulary recall.
+- Cloze tests.
+- Reading comprehension.
+- Listening comprehension.
+- Writing.
+- Speaking.
+
+Every exercise must contain:
+
+- Unique ID.
+- Level.
+- Topic.
+- Grammar reference.
+- Vocabulary reference.
+- Exercise type.
+- Question.
+- Answer options where applicable.
+- Correct answer.
+- Accepted alternatives.
+- Explanation.
+- English translation.
+- Difficulty.
+- Source classification.
+
+Implement an intelligent question-selection system.
+
+It must:
+
+- Prioritise unseen questions.
+- Avoid repetitions in the same session.
+- Track previous attempts.
+- Avoid unnecessary repetition on consecutive days.
+- Reintroduce weak questions.
+- Use spaced repetition.
+- Generate new validated variants where possible.
+- Detect duplicate and near-duplicate questions.
+
+All answer keys must remain consistent with the displayed questions.
+
+Never generate grammatically incorrect examples.
+
+---
+
+# 16. FOUR-MONTH STUDY PLANNER
+
+Create a 112-day structured learning plan.
+
+Suggested allocation:
+
+### Days 1–28: A1
+
+- German foundations.
+- Essential grammar.
+- Everyday vocabulary.
+- Sentence construction.
+- Reading and listening.
+- Writing and speaking.
+- A1 TELC preparation.
+
+### Days 29–56: A2
+
+- Dative and extended case usage.
+- Perfekt.
+- Subordinate clauses.
+- Expanded vocabulary.
+- Longer conversations.
+- A2 TELC preparation.
+
+### Days 57–84: B1
+
+- Complex grammar.
+- Opinions and arguments.
+- Longer texts.
+- Formal and informal writing.
+- Extended speaking.
+- B1 TELC preparation.
+
+### Days 85–112: Consolidation
+
+- A1–B1 revision.
+- Grammar consolidation.
+- Vocabulary revision.
+- Weak-area practice.
+- Timed examinations.
+- Full mock examinations.
+
+Each day must include:
+
+1. Grammar lesson.
+2. Vocabulary session.
+3. Sentence formation.
+4. Reading.
+5. Listening.
+6. Writing.
+7. Speaking.
+8. Revision.
+9. Knowledge check.
+
+Allow daily study durations of:
+
+- 15 minutes.
+- 30 minutes.
+- 45 minutes.
+- 60 minutes.
+- 90 minutes.
+- Custom duration.
+
+Adapt the daily workload accordingly.
+
+Include weekly assessments and cumulative tests.
+
+Do not force progression when mastery is insufficient.
+
+Allow the learner to repeat lessons and extend the schedule.
+
+---
+
+# 17. MY MISTAKES AND REVISION CENTRE
+
+Every incorrect exercise should be recorded.
+
+Store:
+
+- Original question.
+- User answer.
+- Correct answer.
+- Explanation.
+- Level.
+- Topic.
+- Grammar reference.
+- Date.
+- Number of incorrect attempts.
+
+Create a personal mistake dashboard.
+
+Group mistakes into:
+
+- Grammar.
+- Vocabulary.
+- Articles.
+- Verb conjugation.
+- Word order.
+- Sentence formation.
+- Reading.
+- Listening.
+- Writing.
+- Speaking.
+
+Generate targeted revision exercises based on mistakes.
+
+Provide a dedicated daily revision session.
+
+---
+
+# 18. AI GERMAN TUTOR
+
+Create an optional AI tutor integration.
+
+The tutor should understand:
+
+- Current CEFR level.
+- Completed lessons.
+- Grammar topics studied.
+- Vocabulary learned.
+- Recent mistakes.
+- Exercise performance.
+- Current study plan.
+
+It must:
+
+- Explain grammar.
+- Answer questions.
+- Correct sentences.
+- Explain why a sentence is incorrect.
+- Generate practice questions.
+- Conduct conversations.
+- Suggest vocabulary.
+- Correct writing.
+- Provide speaking prompts.
+
+Always adapt explanations to the learner's current level.
+
+Use English for explanations unless the learner requests German-only practice.
+
+If an AI API is used, explain that the API requires internet access and may incur costs.
+
+Never put API secrets in browser JavaScript.
+
+Without AI, provide the full core learning experience using the local content database.
+
+---
+
+# 19. PROGRESS AND ANALYTICS
+
+Track:
+
+- Lessons completed.
+- Grammar mastery.
+- Vocabulary learned.
+- Flashcard retention.
+- Exercises attempted.
+- Exercise accuracy.
+- Reading performance.
+- Listening performance.
+- Writing activity.
+- Speaking activity.
+- Mock examination results.
+- Study time.
+- Daily streaks.
+- Weak topics.
+
+Provide charts for:
+
+- Weekly learning activity.
+- Accuracy over time.
+- Vocabulary growth.
+- Grammar completion.
+- Examination performance.
+- Skill-level comparison.
+
+Display actual data only.
+
+---
+
+# 20. DATABASE CONTENT REQUIREMENTS
+
+The learning database must be populated with real, original educational content.
+
+Do not create a large application with empty sections or sample-only data.
+
+Minimum targets:
+
+| Content | A1 | A2 | B1 |
+|---|---:|---:|---:|
+| Vocabulary | 500+ | 500+ | 500+ |
+| Exercises | 1,200+ | 1,200+ | 1,200+ |
+| Reading passages | 30+ | 30+ | 30+ |
+| Listening scripts | 25+ | 25+ | 25+ |
+| Writing tasks | 30+ | 30+ | 30+ |
+| Speaking tasks | 30+ | 30+ | 30+ |
+| Dialogues | 20+ | 20+ | 20+ |
+| Full mock exams | 6 | 6 | 6 |
+
+Every grammar topic must have an explanation, examples, tables, exercises and answer keys.
+
+### Data quality requirements
+
+Validate:
+
+- Unique IDs.
+- Correct CEFR classification.
+- Correct articles.
+- Correct plural forms.
+- Correct conjugations.
+- Natural German sentences.
+- Accurate English translations.
+- Valid answer keys.
+- Consistent grammar explanations.
+- Working internal references.
+- No duplicate questions.
+- No missing essential fields.
+
+Create a content inventory and validation report.
+
+Report actual counts rather than target counts.
+
+Clearly identify incomplete or unverified content.
+
+---
+
+# 21. EXAMPLE DATABASE STRUCTURE
+
+An exercise record should follow a consistent structure such as:
+
+{
+  "id": "A1-GRAM-0001",
+  "level": "A1",
+  "type": "multiple_choice",
+  "topic": "Present tense",
+  "question": "Ich ___ in Frankfurt.",
+  "options": [
+    "wohne",
+    "wohnst",
+    "wohnt"
+  ],
+  "answer": "wohne",
+  "translation": "I live in Frankfurt.",
+  "explanation": "The verb wohnen takes the ending -e with ich.",
+  "grammar_reference": "A1-PRASENS-001",
+  "difficulty": "easy"
+}
+
+Use equivalent structured schemas for all other content types.
+
+---
+
+# 22. DEVELOPMENT PHASES
+
+Develop the application in the following sequence.
+
+### Phase 1 – Application foundation
+
+Build the HTML structure, CSS design, navigation and dashboard.
+
+### Phase 2 – Local storage
+
+Implement persistence, settings, backup and restoration.
+
+### Phase 3 – Content database
+
+Build the curriculum, vocabulary, grammar, exercises and all supporting data files.
+
+### Phase 4 – Learning engines
+
+Implement lessons, grammar academy, vocabulary academy and sentence builder.
+
+### Phase 5 – Language competencies
+
+Implement reading, listening, writing and speaking.
+
+### Phase 6 – Special practice
+
+Implement conversations, translations, sentence formation and daily challenges.
+
+### Phase 7 – TELC preparation
+
+Implement examination pathways, timed tests and original mock examinations.
+
+### Phase 8 – Progress and revision
+
+Implement analytics, mistakes, spaced repetition and the study planner.
+
+### Phase 9 – AI integration
+
+Implement optional AI tutor capabilities without making them a dependency for core learning.
+
+### Phase 10 – Testing and validation
+
+Test every section and validate the content database.
+
+Do not move to the next phase while the previous phase contains critical functionality issues.
+
+---
+
+# 23. FINAL QUALITY ASSURANCE
+
+Before delivering the application, verify the following:
+
+- index.html opens locally.
+- All navigation links work.
+- All three levels are available.
+- Every module opens.
+- Lessons contain actual content.
+- Grammar tables render correctly.
+- Vocabulary filters work.
+- Flashcards work.
+- Exercise answers are evaluated correctly.
+- Mistakes are stored.
+- Reading activities work.
+- Listening scripts play or use supported speech synthesis.
+- Writing exercises can be completed.
+- Speaking activities have functional fallbacks.
+- TELC tests work.
+- Mock examination results are calculated.
+- Progress is saved.
+- Backup and restore work.
+- The application remains usable offline.
+- There are no broken data references.
+- There are no empty placeholder sections presented as complete features.
+
+Create a README with clear running instructions.
+
+Create a content inventory report showing the actual amount of learning material.
+
+---
+
+# 24. FINAL DELIVERABLE
+
+Deliver a complete, locally runnable German Learning Academy.
+
+The deliverable must contain:
+
+1. index.html.
+2. styles.css.
+3. app.js.
+4. All vocabulary data files.
+5. All grammar data files.
+6. All exercise data files.
+7. Reading and listening databases.
+8. Writing and speaking databases.
+9. Dialogue database.
+10. Flashcard database.
+11. TELC examination database.
+12. 112-day study plan.
+13. README instructions.
+14. Content inventory.
+15. Validation report.
+
+The application must be usable by opening index.html.
+
+Do not deliver only a prototype, visual mock-up, empty dashboard or application skeleton.
+
+Do not replace missing educational content with placeholder text.
+
+If the complete database is too large to generate in one pass, generate it in clearly organised batches, preserve all previously generated files and continue until the required inventory is achieved.
+
+Prioritise accuracy, depth, practical learning and examination readiness.
+
+The ultimate objective is to provide one complete personal German Learning Academy that supports a learner from A1 through B1 and prepares them for the corresponding TELC examinations over four months.

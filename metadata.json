@@ -1,0 +1,6 @@
+{
+  "name": "Sprachakademie — German Learning Academy A1–B1",
+  "description": "A complete personal German language academy covering CEFR A1, A2, and B1 with interactive grammar, vocabulary, four-skills practice, comprehensive cheat sheets, dynamic TELC mock exams, spaced repetition, a 112-day study planner, and an AI German tutor.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
