@@ -78,6 +78,10 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ level: selectedLevel, avoidTopics }),
       });
+      const contentType = resp.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error('Live AI generation requires the backend server (not available on static GitHub Pages).');
+      }
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Could not generate AI exam.');
       startExam(data as GeneratedTelcExam);

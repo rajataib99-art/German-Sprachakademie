@@ -38,16 +38,35 @@ export function createInitialState(): UserProgressState {
 }
 
 export function loadProgress(): UserProgressState {
+  const base = createInitialState();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createInitialState();
+    if (!raw) return base;
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return base;
     return {
-      ...createInitialState(),
+      ...base,
       ...parsed,
+      completedLessons: Array.isArray(parsed.completedLessons) ? parsed.completedLessons : base.completedLessons,
+      completedGrammar: Array.isArray(parsed.completedGrammar) ? parsed.completedGrammar : base.completedGrammar,
+      learnedVocabIds: Array.isArray(parsed.learnedVocabIds) ? parsed.learnedVocabIds : base.learnedVocabIds,
+      completedReadings: Array.isArray(parsed.completedReadings) ? parsed.completedReadings : base.completedReadings,
+      completedListenings: Array.isArray(parsed.completedListenings) ? parsed.completedListenings : base.completedListenings,
+      completedWritings: Array.isArray(parsed.completedWritings) ? parsed.completedWritings : base.completedWritings,
+      completedSpeakings: Array.isArray(parsed.completedSpeakings) ? parsed.completedSpeakings : base.completedSpeakings,
+      completedDialogues: Array.isArray(parsed.completedDialogues) ? parsed.completedDialogues : base.completedDialogues,
+      completedPlannerDays: Array.isArray(parsed.completedPlannerDays) ? parsed.completedPlannerDays : base.completedPlannerDays,
+      mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : base.mistakes,
+      examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory : base.examHistory,
+      seenExamIds: Array.isArray(parsed.seenExamIds) ? parsed.seenExamIds : base.seenExamIds,
+      checkedPlannerTasks: parsed.checkedPlannerTasks && typeof parsed.checkedPlannerTasks === 'object' ? parsed.checkedPlannerTasks : base.checkedPlannerTasks,
+      exerciseStats: parsed.exerciseStats && typeof parsed.exerciseStats === 'object' ? parsed.exerciseStats : base.exerciseStats,
+      flashcards: parsed.flashcards && typeof parsed.flashcards === 'object' ? parsed.flashcards : base.flashcards,
+      dailyActivity: parsed.dailyActivity && typeof parsed.dailyActivity === 'object' ? parsed.dailyActivity : base.dailyActivity,
+      savedWritings: parsed.savedWritings && typeof parsed.savedWritings === 'object' ? parsed.savedWritings : base.savedWritings,
     };
   } catch {
-    return createInitialState();
+    return base;
   }
 }
 

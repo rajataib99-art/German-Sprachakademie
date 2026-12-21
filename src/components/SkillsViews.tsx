@@ -424,6 +424,10 @@ export const WritingView: React.FC<{
           mode: 'writing',
         }),
       });
+      const contentType = resp.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error('AI grading requires the backend server (not available on static GitHub Pages). Use Show Model Answer to self-check.');
+      }
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Could not evaluate writing.');
       setFeedback(data);

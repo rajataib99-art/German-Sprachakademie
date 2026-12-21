@@ -62,6 +62,10 @@ export const TutorView: React.FC<{ progress: UserProgressState }> = ({ progress 
           },
         }),
       });
+      const contentType = resp.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error('The AI Tutor requires the backend server and is not available on static GitHub Pages hosting.');
+      }
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Tutor request failed.');
       setMessages((prev) => [...prev, { role: 'assistant', text: data.reply }]);
