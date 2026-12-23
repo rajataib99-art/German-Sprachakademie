@@ -46,7 +46,10 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
   const [activeExactA1, setActiveExactA1] = useState<ExactA1Exam | null>(null);
   const [activeStudioAudio, setActiveStudioAudio] = useState(false);
   const [loadingAi, setLoadingAi] = useState(false);
+  const [loadingSeconds, setLoadingSeconds] = useState(0);
+  const [liveAiAvailable, setLiveAiAvailable] = useState<boolean | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [examNotice, setExamNotice] = useState<string | null>(null);
 
   // Answers state keyed by "r-0-1", "l-0-1", "g-0"
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -56,6 +59,33 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
   const [showWritingModel, setShowWritingModel] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
 
+  useEffect(() => {
+    let active = true;
+    fetch('./api/health')
+      .then(async (resp) => {
+        const ct = resp.headers.get('content-type') || '';
+        if (!resp.ok || !ct.includes('application/json')) return false;
+        const data = await resp.json();
+        return Boolean(data?.ok && data?.aiConfigured);
+      })
+      .catch(() => false)
+      .then((ok) => {
+        if (active) setLiveAiAvailable(ok);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!loadingAi) {
+      setLoadingSeconds(0);
+      return;
+    }
+    const id = window.setInterval(() => setLoadingSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [loadingAi]);
+
   const blueprint = TELC_BLUEPRINTS.find((b) => b.level === selectedLevel) || TELC_BLUEPRINTS[0];
 
   useEffect(() => {
@@ -64,7 +94,7 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
     return () => window.clearInterval(t);
   }, [activeExam, submitted, timedMode, secondsLeft]);
 
-  const startExam = (exam: GeneratedTelcExam) => {
+  const startExam = (exam: GeneratedTelcExam, notice: string | null = null) => {
     setActiveExam(randomizeGeneratedExam(exam));
     setAnswers({});
     setWritingDraft('');
@@ -72,38 +102,67 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
     setShowScripts(false);
     setShowWritingModel(false);
     setAiError(null);
+    setExamNotice(notice);
     setSecondsLeft(35 * 60);
   };
 
-  const launchOffline = () => {
+  const launchOffline = (notice: string | null = null) => {
     const exam = generateOfflineDynamicExam(selectedLevel, seenExamIds);
-    startExam(exam);
+    startExam(exam, notice);
   };
 
   const launchAiUnique = async () => {
+    // On static hosts (such as GitHub Pages), there is no Node backend — launch a brand-new unique exam immediately.
+    if (liveAiAvailable === false) {
+      launchOffline(
+        `Generated a brand-new randomized ${selectedLevel} exam locally from your built-in exam banks (live AI server is not hosted on static sites like GitHub Pages).`
+      );
+      return;
+    }
+
     setLoadingAi(true);
     setAiError(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 45000);
+
     try {
       const avoidTopics = examHistory.slice(0, 8).map((h) => h.title);
-      const resp = await fetch('/api/telc/generate', {
+      const resp = await fetch('./api/telc/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ level: selectedLevel, avoidTopics }),
+        signal: controller.signal,
       });
       const contentType = resp.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
-        throw new Error('Live AI generation requires the backend server (not available on static GitHub Pages).');
+        setLiveAiAvailable(false);
+        launchOffline(
+          `Generated a brand-new randomized ${selectedLevel} exam locally from your built-in exam banks (live AI server is not hosted on static sites like GitHub Pages).`
+        );
+        return;
       }
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Could not generate AI exam.');
-      startExam(data as GeneratedTelcExam);
+      if (!resp.ok) {
+        throw new Error(data.error || 'Could not generate AI exam.');
+      }
+      if (!data?.reading?.length || !data?.listening?.length || !data?.grammar?.length) {
+        throw new Error('The AI exam response was incomplete.');
+      }
+      setLiveAiAvailable(true);
+      startExam(data as GeneratedTelcExam, null);
     } catch (e) {
-      setAiError(
-        e instanceof Error
-          ? `${e.message} You can still click "Instant Unique Offline Mock" for an immediate randomized exam.`
-          : 'Failed to generate AI exam.'
+      const isAbort = e instanceof Error && e.name === 'AbortError';
+      const reason = isAbort
+        ? 'Live AI generation timed out after 45 seconds.'
+        : e instanceof Error
+          ? e.message
+          : 'Live AI generation was unavailable.';
+      // Never leave the learner stuck — immediately launch a fresh randomized exam instead!
+      launchOffline(
+        `${reason} A brand-new randomized ${selectedLevel} exam has been generated locally so you can start right away.`
       );
     } finally {
+      window.clearTimeout(timeoutId);
       setLoadingAi(false);
     }
   };
@@ -282,13 +341,22 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
             <span className="text-xs text-slate-500 tabular-nums">{answeredCount}/{totalQuestions} answered</span>
             <button
               type="button"
-              onClick={() => setActiveExam(null)}
+              onClick={() => {
+                setActiveExam(null);
+                setExamNotice(null);
+              }}
               className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
             >
               Exit Exam
             </button>
           </div>
         </div>
+
+        {examNotice && (
+          <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900">
+            {examNotice}
+          </div>
+        )}
 
         {/* Score Banner after submission */}
         {submitted && (
@@ -304,7 +372,7 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
                     </h2>
                     <button
                       type="button"
-                      onClick={activeExam.source === 'ai' ? launchAiUnique : launchOffline}
+                      onClick={() => (activeExam.source === 'ai' ? launchAiUnique() : launchOffline())}
                       className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
                     >
                       <RefreshCcw className="w-3.5 h-3.5" />
@@ -717,18 +785,28 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
             className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:bg-slate-400 rounded-lg cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
-            {loadingAi ? 'Generating Brand-New Exam...' : `Generate Brand-New AI ${selectedLevel} Exam`}
+            {loadingAi
+              ? `Generating Brand-New Exam... (${loadingSeconds}s)`
+              : liveAiAvailable === false
+                ? `Generate Brand-New ${selectedLevel} Exam`
+                : `Generate Brand-New AI ${selectedLevel} Exam`}
           </button>
 
           <button
             type="button"
-            onClick={launchOffline}
+            onClick={() => launchOffline()}
             className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
           >
             <RefreshCcw className="w-4 h-4" />
             Instant Unique Offline Mock
           </button>
         </div>
+
+        {liveAiAvailable === false && (
+          <p className="text-xs text-slate-500">
+            Static hosting detected (e.g., GitHub Pages): clicking Generate Brand-New Exam instantly assembles a unique, never-repeated {selectedLevel} exam from your built-in reading, listening, grammar, writing & speaking banks.
+          </p>
+        )}
 
         {aiError && (
           <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">{aiError}</div>

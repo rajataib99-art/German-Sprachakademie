@@ -269,6 +269,34 @@ Evaluate grammar, vocabulary, word order, register (du/Sie), and task completion
   }
 });
 
+function parseJsonSafe(raw: string): Record<string, unknown> {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const parsed = JSON.parse(cleaned || '{}');
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('AI returned an unexpected non-object response.');
+  }
+  return parsed as Record<string, unknown>;
+}
+
+function isValidExamPayload(exam: Record<string, unknown>): boolean {
+  return (
+    typeof exam.title === 'string' &&
+    Array.isArray(exam.reading) &&
+    exam.reading.length > 0 &&
+    Array.isArray(exam.listening) &&
+    exam.listening.length > 0 &&
+    Array.isArray(exam.grammar) &&
+    exam.grammar.length > 0 &&
+    Boolean(exam.writing && typeof exam.writing === 'object') &&
+    Array.isArray(exam.speaking) &&
+    exam.speaking.length > 0
+  );
+}
+
 // 3. Dynamic Every-Time TELC Exam Generator (unique every call)
 app.post('/api/telc/generate', async (req, res) => {
   try {
@@ -280,7 +308,10 @@ app.post('/api/telc/generate', async (req, res) => {
     const ai = getAiClient();
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
-      system_instruction: `You are an expert German curriculum designer creating 100% ORIGINAL practice mock examinations modeled on the structure of telc Deutsch ${targetLevel}. Never reproduce copyrighted TELC exam papers. Every exam must be fresh, realistic, natural German, and grammatically spotless. Verify every single question's correctIndex matches the options array accurately. Return strictly valid JSON.`,
+      generation_config: {
+        thinking_level: 'low',
+      },
+      system_instruction: `You are an expert German curriculum designer creating 100% ORIGINAL practice mock examinations modeled on the structure of telc Deutsch ${targetLevel}. Never reproduce copyrighted TELC exam papers. Every exam must be fresh, realistic, natural German, and grammatically spotless. Verify every single question's correctIndex matches the options array accurately. Keep texts concise and authentic. Return strictly valid JSON.`,
       input: `Generate a brand-new, unique practice simulation for telc Deutsch ${targetLevel} (Unique Seed: ${seed}).
 Avoid reusing these recent themes/titles: ${Array.isArray(avoidTopics) && avoidTopics.length ? avoidTopics.join(', ') : 'none'}.
 
@@ -397,7 +428,12 @@ Include:
       },
     });
 
-    const exam = JSON.parse(interaction.output_text || '{}');
+    const exam = parseJsonSafe(interaction.output_text || '{}');
+    if (!isValidExamPayload(exam)) {
+      res.status(502).json({ error: 'The generated exam was incomplete. Please try again.' });
+      return;
+    }
+
     res.json({
       id: `AI-${targetLevel}-${Date.now()}`,
       level: targetLevel,

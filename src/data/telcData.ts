@@ -124,7 +124,7 @@ export function generateOfflineDynamicExam(
     ...Object.values(CHEAT_SHEET_QUIZZES_50).flat(),
   ].filter((q) => q.type === 'multiple_choice' && q.options && q.options.length >= 3);
 
-  const selectedReading = pickFresh(readingPool, 2);
+  const selectedReading = pickFresh(readingPool, 3);
   const selectedListening = pickFresh(listeningPool, 2);
   const selectedGrammar = pickFresh(grammarPool, 6);
   const selectedWriting = pickFresh(writingPool, 1)[0];
