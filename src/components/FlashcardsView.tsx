@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronRight, RotateCw, Search, Shuffle } from 'lucide-react';
+import { ChevronRight, Image as ImageIcon, RotateCw, Search, Shuffle } from 'lucide-react';
 import { ALL_FLASHCARDS, FLASHCARD_DECKS } from '../data/skillsData';
 import { FlashcardProgress, Level } from '../types/academy';
+import { shuffleArray } from '../utils/random';
 import { SrsRating } from '../utils/storage';
 import { AudioButton } from './AudioButton';
+import { FlashcardVisualBanner } from './FlashcardVisualBanner';
 
 interface FlashcardsViewProps {
   cardProgress: Record<string, FlashcardProgress>;
@@ -19,9 +21,10 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
   const [deck, setDeck] = useState<string>('All Due');
   const [levelFilter, setLevelFilter] = useState<'All' | Level>('All');
   const [search, setSearch] = useState('');
-  const [shuffleSeed, setShuffleSeed] = useState(0);
+  const [shuffleSeed, setShuffleSeed] = useState(() => Math.random());
   const [skipOffset, setSkipOffset] = useState(0);
   const [reverse, setReverse] = useState(false);
+  const [showVisuals, setShowVisuals] = useState(true);
   const [flipped, setFlipped] = useState(false);
   const [reviewedInSession, setReviewedInSession] = useState(0);
 
@@ -47,16 +50,12 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
 
   const queue = useMemo(() => {
     const due = filteredBase.filter((c) => !cardProgress[c.id] || cardProgress[c.id].nextReview <= now);
-    const list = due.length > 0 ? [...due] : [...filteredBase];
-    if (shuffleSeed > 0) {
-      for (let i = list.length - 1; i > 0; i--) {
-        const s = Math.sin((i + 1) * (shuffleSeed + 9.1)) * 10000;
-        const j = Math.floor((s - Math.floor(s)) * (i + 1));
-        [list[i], list[j]] = [list[j], list[i]];
-      }
-    }
-    return list;
-  }, [filteredBase, cardProgress, now, shuffleSeed]);
+    const list = due.length > 0 ? due : filteredBase;
+    // Always randomize flashcard order on every session/filter/shuffle
+    void shuffleSeed;
+    return shuffleArray(list);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredBase, cardProgress, shuffleSeed]);
 
   const safeIdx = queue.length > 0 ? skipOffset % queue.length : 0;
   const card = queue[safeIdx];
@@ -82,15 +81,27 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => setShowVisuals((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border cursor-pointer ${
+              showVisuals
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            <ImageIcon className="w-3.5 h-3.5" />
+            {showVisuals ? 'Visuals: ON' : 'Visuals: OFF'}
+          </button>
+          <button
+            type="button"
             onClick={() => {
-              setShuffleSeed((s) => s + 1);
+              setShuffleSeed(Math.random());
               setSkipOffset(0);
               setFlipped(false);
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg cursor-pointer"
           >
             <Shuffle className="w-3.5 h-3.5" />
-            Shuffle Queue
+            Reshuffle Queue
           </button>
           <button
             type="button"
@@ -177,9 +188,16 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
                 setFlipped((f) => !f);
               }
             }}
-            className="bg-white border border-slate-200 rounded-2xl p-8 md:p-12 min-h-[260px] flex flex-col items-center justify-center text-center cursor-pointer hover:border-blue-400 transition-colors select-none"
+            className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 min-h-[320px] flex flex-col items-center justify-center text-center cursor-pointer hover:border-blue-400 transition-colors select-none shadow-sm"
           >
-            <div className="text-xs text-slate-500 mb-3 tabular-nums">
+            {showVisuals && (
+              <FlashcardVisualBanner
+                card={card}
+                flipped={flipped}
+                hideGenderCue={card.deck === 'der / die / das Gender Drill'}
+              />
+            )}
+            <div className="text-xs text-slate-500 mb-2 tabular-nums">
               {card.deck} · {card.level} · Card {safeIdx + 1} of {queue.length} · {flipped ? 'Answer' : 'Click card to reveal'}
             </div>
             <div className="text-2xl md:text-3xl font-semibold text-slate-900">

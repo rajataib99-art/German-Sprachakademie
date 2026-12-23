@@ -10,6 +10,27 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.use(express.json({ limit: '2mb' }));
 
+// Dedicated v1beta client for Gemini 3.8 TTS (required for speech_config & speech_metadata)
+let audioAiClient: GoogleGenAI | null = null;
+function getAudioAiClient(): GoogleGenAI {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is not configured in the server environment.');
+  }
+  if (!audioAiClient) {
+    audioAiClient = new GoogleGenAI({
+      apiKey,
+      apiVersion: 'v1beta',
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+  }
+  return audioAiClient;
+}
+
+const ALLOWED_TTS_VOICES = new Set(['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr']);
+const TTS_CACHE_MAX = 150;
+const ttsCache = new Map<string, Buffer>();
+
 function getAiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -47,6 +68,89 @@ function getApiStatusMessage(err: unknown): { status: number; message: string } 
 // Health & availability check (never leaks key value)
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, aiConfigured: Boolean(process.env.GEMINI_API_KEY) });
+});
+
+// 0. Native German Studio Text-to-Speech (Gemini 3.8 Flash Lite TTS with server cache)
+app.get('/api/tts/status', (_req, res) => {
+  res.json({ available: Boolean(process.env.GEMINI_API_KEY), voices: Array.from(ALLOWED_TTS_VOICES) });
+});
+
+app.post('/api/tts', async (req, res) => {
+  try {
+    const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (!rawText) {
+      res.status(400).json({ error: 'Text is required for speech synthesis.' });
+      return;
+    }
+    const text = rawText.slice(0, 1200);
+    const requestedVoice = typeof req.body?.voice === 'string' ? req.body.voice : 'Kore';
+    const voice = ALLOWED_TTS_VOICES.has(requestedVoice) ? requestedVoice : 'Kore';
+    const style =
+      typeof req.body?.style === 'string' && req.body.style.trim()
+        ? req.body.style.trim().slice(0, 240)
+        : 'Warm, natural, crystal-clear native Standard German (Hochdeutsch) speaker and certified TELC German examiner. Authentic pronunciation, natural intonation and phrasing, no robotic cadence.';
+
+    const cacheKey = `${voice}::${style}::${text}`;
+    const cached = ttsCache.get(cacheKey);
+    if (cached) {
+      // Refresh LRU order
+      ttsCache.delete(cacheKey);
+      ttsCache.set(cacheKey, cached);
+      res.setHeader('Content-Type', 'audio/wav');
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.setHeader('X-TTS-Cache', 'hit');
+      res.send(cached);
+      return;
+    }
+
+    const audioAi = getAudioAiClient();
+    const interaction = await audioAi.interactions.create({
+      model: 'gemini-3.8-flash-lite-tts',
+      input: [
+        {
+          type: 'text',
+          text,
+          annotations: [
+            {
+              type: 'speech_metadata',
+              style,
+            },
+          ],
+        },
+      ],
+      response_format: { type: 'audio' },
+      generation_config: {
+        speech_config: [
+          {
+            language: 'de-DE',
+            voice,
+          },
+        ],
+      },
+      store: false,
+    });
+
+    const base64Audio = interaction.output_audio?.data;
+    if (!base64Audio) {
+      res.status(502).json({ error: 'No audio data returned by the speech synthesis service.' });
+      return;
+    }
+
+    const wavBuffer = Buffer.from(base64Audio, 'base64');
+    if (ttsCache.size >= TTS_CACHE_MAX) {
+      const oldestKey = ttsCache.keys().next().value;
+      if (oldestKey) ttsCache.delete(oldestKey);
+    }
+    ttsCache.set(cacheKey, wavBuffer);
+
+    res.setHeader('Content-Type', 'audio/wav');
+    res.setHeader('Cache-Control', 'private, max-age=86400');
+    res.setHeader('X-TTS-Cache', 'miss');
+    res.send(wavBuffer);
+  } catch (err) {
+    const info = getApiStatusMessage(err);
+    res.status(info.status).json({ error: info.message });
+  }
 });
 
 // 1. Context-aware AI German Tutor

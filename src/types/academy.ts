@@ -316,6 +316,9 @@ export interface UserProgressState {
   currentLevel: Level;
   dailyTargetMinutes: number;
   speechRate: number;
+  audioEngine?: 'studio' | 'browser';
+  studioVoice?: string;
+  browserVoiceName?: string;
   completedLessons: string[];
   completedGrammar: string[];
   learnedVocabIds: string[];

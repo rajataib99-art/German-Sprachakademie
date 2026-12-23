@@ -1,4 +1,5 @@
 import { GeneratedTelcExam, TelcExamLevel } from '../types/academy';
+import { randomizeGeneratedExam } from '../utils/random';
 import { GRAMMAR_TOPICS } from './grammarData';
 import { CHEAT_SHEET_QUIZZES_50 } from './cheatSheetQuizzes';
 import { LISTENING_ACTIVITIES, READING_PASSAGES, SPEAKING_TASKS, WRITING_TASKS } from './skillsData';
@@ -139,7 +140,7 @@ export function generateOfflineDynamicExam(
 
   const runNumber = Math.floor(100 + Math.random() * 899);
 
-  return {
+  return randomizeGeneratedExam({
     id: `LOC-${level}-${Date.now()}`,
     level,
     title: `telc Deutsch ${level} Practice Simulation #${runNumber}`,
@@ -195,5 +196,5 @@ export function generateOfflineDynamicExam(
       usefulPhrases: s.usefulPhrases,
       sampleAnswer: s.sampleAnswer,
     })),
-  };
+  });
 }

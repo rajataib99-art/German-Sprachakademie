@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, Lightbulb, RotateCcw, Shuffle, XCircle } from 'lucide-react';
 import { SENTENCE_TOPIC_GROUPS } from '../data/sentenceBuilderData';
 import { Level, PracticeQuestion } from '../types/academy';
+import { shuffleArray } from '../utils/random';
 import { AudioButton } from './AudioButton';
 
 interface SentenceBuilderViewProps {
@@ -15,7 +16,7 @@ export const SentenceBuilderView: React.FC<SentenceBuilderViewProps> = ({ speech
   const [iterIdx, setIterIdx] = useState<number>(0);
   const [randomMode, setRandomMode] = useState<boolean>(false);
   const [randomIdx, setRandomIdx] = useState<number>(0);
-  const [shuffleSeed, setShuffleSeed] = useState<number>(0);
+  const [shuffleSeed, setShuffleSeed] = useState<number>(() => Math.random());
 
   const [picked, setPicked] = useState<number[]>([]);
   const [result, setResult] = useState<'idle' | 'correct' | 'wrong'>('idle');
@@ -23,24 +24,24 @@ export const SentenceBuilderView: React.FC<SentenceBuilderViewProps> = ({ speech
   const [solvedIds, setSolvedIds] = useState<Record<string, boolean>>({});
 
   const visibleTopics = useMemo(
-    () => SENTENCE_TOPIC_GROUPS.filter((t) => level === 'All' || t.level === level),
-    [level]
+    () => {
+      void shuffleSeed;
+      return SENTENCE_TOPIC_GROUPS
+        .filter((t) => level === 'All' || t.level === level)
+        .map((t) => ({ ...t, iterations: shuffleArray(t.iterations) }));
+    },
+    [level, shuffleSeed]
   );
 
   const activeTopic =
     visibleTopics.find((t) => t.id === selectedTopicId) || visibleTopics[0];
 
   const randomDeck = useMemo(() => {
+    void shuffleSeed;
     const flat = visibleTopics.flatMap((topic) =>
       topic.iterations.map((iter) => ({ topic, iter }))
     );
-    const arr = [...flat];
-    for (let i = arr.length - 1; i > 0; i--) {
-      const seed = Math.sin((i + 1) * (shuffleSeed + 7.3)) * 10000;
-      const j = Math.floor((seed - Math.floor(seed)) * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
+    return shuffleArray(flat);
   }, [visibleTopics, shuffleSeed]);
 
   const currentTopic = randomMode ? randomDeck[randomIdx]?.topic || activeTopic : activeTopic;
@@ -48,7 +49,7 @@ export const SentenceBuilderView: React.FC<SentenceBuilderViewProps> = ({ speech
     ? randomDeck[randomIdx]?.iter || activeTopic.iterations[0]
     : activeTopic.iterations[iterIdx] || activeTopic.iterations[0];
 
-  const tokens = currentIter.scrambled;
+  const tokens = useMemo(() => shuffleArray(currentIter.scrambled), [currentIter]);
   const remainingIndices = tokens.map((_, i) => i).filter((i) => !picked.includes(i));
   const totalIterations = visibleTopics.reduce((s, t) => s + t.iterations.length, 0);
   const totalSolved = Object.keys(solvedIds).length;
@@ -153,7 +154,7 @@ export const SentenceBuilderView: React.FC<SentenceBuilderViewProps> = ({ speech
             type="button"
             onClick={() => {
               setRandomMode(true);
-              setShuffleSeed((s) => s + 1);
+              setShuffleSeed(Math.random());
               setRandomIdx(0);
               resetAttempt();
             }}

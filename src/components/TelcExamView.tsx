@@ -2,18 +2,28 @@ import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
+  FileText,
+  Headphones,
   RefreshCcw,
   Sparkles,
   XCircle,
 } from 'lucide-react';
 import { TELC_BLUEPRINTS, generateOfflineDynamicExam } from '../data/telcData';
 import {
+  ExactA1Exam,
+  generateExactA1Variant,
+  TELC_A1_ZUWANDERER_TEST_1,
+} from '../data/telcOfficialExams';
+import {
   GeneratedTelcExam,
   MockExamAttempt,
   PracticeQuestion,
   TelcExamLevel,
 } from '../types/academy';
+import { randomizeExactA1Exam, randomizeGeneratedExam } from '../utils/random';
 import { AudioButton } from './AudioButton';
+import { TelcExactA1Runner } from './TelcExactA1Runner';
+import { TelcStartDeutschAudioRunner } from './TelcStartDeutschAudioRunner';
 
 interface TelcExamViewProps {
   speechRate: number;
@@ -33,6 +43,8 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
   const [selectedLevel, setSelectedLevel] = useState<TelcExamLevel>('A1');
   const [timedMode, setTimedMode] = useState(true);
   const [activeExam, setActiveExam] = useState<GeneratedTelcExam | null>(null);
+  const [activeExactA1, setActiveExactA1] = useState<ExactA1Exam | null>(null);
+  const [activeStudioAudio, setActiveStudioAudio] = useState(false);
   const [loadingAi, setLoadingAi] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
@@ -53,7 +65,7 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
   }, [activeExam, submitted, timedMode, secondsLeft]);
 
   const startExam = (exam: GeneratedTelcExam) => {
-    setActiveExam(exam);
+    setActiveExam(randomizeGeneratedExam(exam));
     setAnswers({});
     setWritingDraft('');
     setSubmitted(false);
@@ -217,6 +229,32 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
+  // EXACT-FORMAT TELC A1 FÜR ZUWANDERER / VARIANT RUNNER
+  if (activeExactA1) {
+    return (
+      <TelcExactA1Runner
+        key={activeExactA1.id}
+        exam={activeExactA1}
+        speechRate={speechRate}
+        timedMode={timedMode}
+        onExit={() => setActiveExactA1(null)}
+        onNewVariant={() => setActiveExactA1(randomizeExactA1Exam(generateExactA1Variant()))}
+        onFinishExam={onFinishExam}
+        onRecordMistake={onRecordMistake}
+      />
+    );
+  }
+
+  // START DEUTSCH 1 OFFICIAL STUDIO AUDIO HÖREN
+  if (activeStudioAudio) {
+    return (
+      <TelcStartDeutschAudioRunner
+        onExit={() => setActiveStudioAudio(false)}
+        onFinishExam={onFinishExam}
+      />
+    );
+  }
+
   // ACTIVE EXAM RUNNER
   if (activeExam) {
     const totalQuestions =
@@ -361,7 +399,7 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
         {/* LISTENING SECTION */}
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-slate-900">Section 2 · Listening (Hörverstehen — Synthetic German Audio)</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Section 2 · Listening (Hörverstehen — Native German Audio)</h2>
             <button
               type="button"
               onClick={() => setShowScripts((s) => !s)}
@@ -549,12 +587,77 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">TELC Examination Centre</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Every mock exam is freshly generated or rotated from unseen items so you never repeat the same test twice. Practice simulations are original material modeled on official TELC structures (not official copyrighted exam papers).
+          Practice with exact-format official-blueprint exams (Antwortbogen S30, real studio Hören MP3, form-fill, flip speaking cards, 100-point scoring) or generate fresh randomized simulations across A1, A2, B1, and A2·B1.
         </p>
       </div>
 
-      {/* Exam Pathway Selector */}
-      <div className="flex flex-wrap gap-1.5 p-1.5 bg-slate-200/70 rounded-xl w-fit">
+      {/* Exact-Format Authentic A1 Exam Suite */}
+      <div className="space-y-3">
+        <div className="text-xs font-semibold text-slate-500">Exact-Format TELC A1 Simulations</div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white border border-blue-200 rounded-xl p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700">
+                <Headphones className="w-4 h-4" /> Real Studio MP3 · 16:53
+              </div>
+              <h2 className="text-base font-semibold text-slate-900">Start Deutsch 1 — Hören</h2>
+              <p className="text-xs text-slate-600">
+                Authentic studio-recorded Hören exam with Teil 1 (2×), Teil 2 (1× announcements), Teil 3 (2× voicemails), chapter jump playback & 25-point scoring.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveStudioAudio(true)}
+              className="w-full py-2.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
+            >
+              Launch Studio Audio Hören
+            </button>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                <FileText className="w-4 h-4" /> Official Blueprint · S30 (1–40)
+              </div>
+              <h2 className="text-base font-semibold text-slate-900">A1 für Zuwanderer — Test 1</h2>
+              <p className="text-xs text-slate-600">
+                Complete 6-section exact format: Sprachbausteine, Hören A/B, Hören & antworten, Lesen A/B/C, Schreiben form + email, Sprechen flip cards & 100-pt sheet.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveExactA1(randomizeExactA1Exam(TELC_A1_ZUWANDERER_TEST_1))}
+              className="w-full py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer"
+            >
+              Start Full 100-Pt Mock Exam
+            </button>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+                <RefreshCcw className="w-4 h-4" /> Fresh Set Every Attempt
+              </div>
+              <h2 className="text-base font-semibold text-slate-900">Exact-Format A1 Variant</h2>
+              <p className="text-xs text-slate-600">
+                New randomized original A1 exam keeping the exact same 6-section structure, Antwortbogen S30 layout, timers, form-fill, and 100-point scoring.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveExactA1(randomizeExactA1Exam(generateExactA1Variant()))}
+              className="w-full py-2.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+            >
+              Generate Fresh A1 Variant
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Exam Pathway Selector (Dynamic Multi-Level Generator) */}
+      <div className="space-y-3 pt-2">
+        <div className="text-xs font-semibold text-slate-500">Dynamic Multi-Level Practice Generator (A1 · A2 · B1 · A2·B1)</div>
+        <div className="flex flex-wrap gap-1.5 p-1.5 bg-slate-200/70 rounded-xl w-fit">
         {TELC_BLUEPRINTS.map((bp) => (
           <button
             key={bp.level}
@@ -567,6 +670,7 @@ export const TelcExamView: React.FC<TelcExamViewProps> = ({
             {bp.level === 'A2-B1' ? 'telc A2·B1 Dual' : `telc ${bp.level}`}
           </button>
         ))}
+        </div>
       </div>
 
       {/* Blueprint + Launch Card */}

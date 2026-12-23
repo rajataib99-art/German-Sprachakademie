@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Download, Send, Upload } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Download, Loader2, Send, Upload, Volume2 } from 'lucide-react';
 import { CURRICULUM_LESSONS } from '../data/curriculumData';
 import { GRAMMAR_TOPICS } from '../data/grammarData';
 import { VOCABULARY_DB } from '../data/vocabularyData';
@@ -17,6 +17,15 @@ import { SENTENCE_TOPIC_GROUPS } from '../data/sentenceBuilderData';
 import { TELC_BLUEPRINTS } from '../data/telcData';
 import { UserProgressState } from '../types/academy';
 import { exportProgressJson } from '../utils/storage';
+import {
+  AudioEngineMode,
+  checkStudioTtsAvailability,
+  getRankedGermanVoices,
+  RankedVoice,
+  speakGerman,
+  stopSpeaking,
+  STUDIO_VOICES,
+} from '../utils/speech';
 
 /* ───────────── AI GERMAN TUTOR ───────────── */
 interface ChatTurn {
@@ -170,10 +179,55 @@ export const SettingsView: React.FC<{
   onImport: (data: UserProgressState) => void;
   onReset: () => void;
   onChangeSpeechRate: (rate: number) => void;
-}> = ({ progress, onImport, onReset, onChangeSpeechRate }) => {
+  onChangeAudioPrefs: (prefs: { audioEngine?: AudioEngineMode; studioVoice?: string; browserVoiceName?: string }) => void;
+}> = ({ progress, onImport, onReset, onChangeSpeechRate, onChangeAudioPrefs }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [studioStatus, setStudioStatus] = useState<'checking' | 'available' | 'offline'>('checking');
+  const [browserVoices, setBrowserVoices] = useState<RankedVoice[]>([]);
+  const [testingVoice, setTestingVoice] = useState<'idle' | 'loading' | 'playing'>('idle');
+  const [lastVoiceSource, setLastVoiceSource] = useState<'studio' | 'browser' | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    checkStudioTtsAvailability(true).then((ok) => {
+      if (active) setStudioStatus(ok ? 'available' : 'offline');
+    });
+    const refreshVoices = () => setBrowserVoices(getRankedGermanVoices());
+    refreshVoices();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices);
+      return () => {
+        active = false;
+        window.speechSynthesis.removeEventListener?.('voiceschanged', refreshVoices);
+      };
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const testVoice = () => {
+    if (testingVoice !== 'idle') {
+      stopSpeaking();
+      setTestingVoice('idle');
+      return;
+    }
+    setTestingVoice('loading');
+    speakGerman(
+      'Guten Tag! Herzlich willkommen zur Prüfung telc Deutsch A1. Ich spreche klar und deutlich Hochdeutsch.',
+      {
+        rate: progress.speechRate,
+        forceEngine: progress.audioEngine || 'studio',
+        voice: progress.studioVoice || 'Kore',
+        onLoading: () => setTestingVoice('loading'),
+        onStart: () => setTestingVoice('playing'),
+        onSourceUsed: (src) => setLastVoiceSource(src),
+        onEnd: () => setTestingVoice('idle'),
+      }
+    );
+  };
 
   const exportVocabCsv = () => {
     const header = 'ID,Level,Topic,Article,German,Plural,English,Example DE,Example EN';
@@ -217,7 +271,7 @@ export const SettingsView: React.FC<{
     ['Sentence Builder Topics', SENTENCE_TOPIC_GROUPS.length],
     ['Sentence Builder Iterations', SENTENCE_TOPIC_GROUPS.reduce((sum, g) => sum + g.iterations.length, 0)],
     ['Reading Passages', READING_PASSAGES.length],
-    ['Listening Scripts (TTS)', LISTENING_ACTIVITIES.length],
+    ['Listening Scripts', LISTENING_ACTIVITIES.length],
     ['Writing Tasks', WRITING_TASKS.length],
     ['Speaking Tasks', SPEAKING_TASKS.length],
     ['Everyday Dialogues', DIALOGUES_DB.length],
@@ -226,26 +280,144 @@ export const SettingsView: React.FC<{
     ['Study Planner Days', 112],
   ];
 
+  const activeEngine: AudioEngineMode = progress.audioEngine || 'studio';
+  const activeVoice = progress.studioVoice || 'Kore';
+
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Settings, Backup & Content Inventory</h1>
-        <p className="mt-1 text-sm text-slate-600">All progress is stored locally in your browser. Export backups anytime.</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Settings, Voice Studio & Backup</h1>
+        <p className="mt-1 text-sm text-slate-600">Customize your native German pronunciation voice and manage local backups.</p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">Audio Playback Speed (German TTS)</h2>
-        <div className="flex items-center gap-4">
-          <input
-            type="range"
-            min={0.65}
-            max={1.25}
-            step={0.05}
-            value={progress.speechRate}
-            onChange={(e) => onChangeSpeechRate(Number(e.target.value))}
-            className="w-60"
-          />
-          <span className="text-sm font-mono font-semibold text-slate-800 tabular-nums">{progress.speechRate.toFixed(2)}×</span>
+      {/* Native German Pronunciation Studio */}
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">German Pronunciation & Voice Studio</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Uses natural studio Hochdeutsch pronunciation when connected, with automatic neural browser fallback offline or on static hosting.
+            </p>
+          </div>
+          <span className="text-xs font-medium text-slate-600">
+            {studioStatus === 'checking'
+              ? 'Checking studio audio...'
+              : studioStatus === 'available'
+                ? 'Studio Hochdeutsch: Ready'
+                : 'Offline / Static: Using best device voice'}
+          </span>
+        </div>
+
+        {/* Engine Toggle */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => onChangeAudioPrefs({ audioEngine: 'studio' })}
+            className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
+              activeEngine === 'studio'
+                ? 'bg-blue-50 border-blue-600 text-blue-900'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
+            }`}
+          >
+            <div className="text-sm font-semibold">Studio Native German (Recommended)</div>
+            <div className="text-xs opacity-80 mt-0.5">Natural examiner-grade Hochdeutsch pronunciation with instant replay caching.</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeAudioPrefs({ audioEngine: 'browser' })}
+            className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
+              activeEngine === 'browser'
+                ? 'bg-blue-50 border-blue-600 text-blue-900'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
+            }`}
+          >
+            <div className="text-sm font-semibold">Device Browser Voice (Instant Offline)</div>
+            <div className="text-xs opacity-80 mt-0.5">Uses the highest-ranked Neural / Natural German voice installed on your device.</div>
+          </button>
+        </div>
+
+        {/* Studio Voice Selector */}
+        {activeEngine === 'studio' && (
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-slate-600">Studio Speaker (Hochdeutsch)</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {STUDIO_VOICES.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => onChangeAudioPrefs({ studioVoice: v.id })}
+                  className={`text-left p-3 rounded-lg border transition-colors cursor-pointer ${
+                    activeVoice === v.id
+                      ? 'bg-blue-700 text-white border-blue-700'
+                      : 'bg-white text-slate-800 border-slate-200 hover:border-blue-400'
+                  }`}
+                >
+                  <div className="text-xs font-semibold">{v.label}</div>
+                  <div className={`text-[11px] mt-0.5 ${activeVoice === v.id ? 'text-blue-100' : 'text-slate-500'}`}>
+                    {v.description}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Fallback / Device Voice Picker */}
+        <div className="space-y-1.5">
+          <label className="text-xs font-semibold text-slate-600">
+            {activeEngine === 'browser' ? 'Selected German Device Voice' : 'Offline Fallback German Voice'}
+          </label>
+          {browserVoices.length === 0 ? (
+            <p className="text-xs text-slate-500">
+              No local German voices detected by this browser yet. For natural offline voices, use Microsoft Edge (Seraphina / Conrad Online Natural) or Chrome / Safari with German voice packs enabled.
+            </p>
+          ) : (
+            <select
+              value={progress.browserVoiceName || ''}
+              onChange={(e) => onChangeAudioPrefs({ browserVoiceName: e.target.value })}
+              className="w-full sm:w-96 px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-800"
+            >
+              <option value="">Auto-select highest quality ({browserVoices[0].voice.name} · {browserVoices[0].qualityLabel})</option>
+              {browserVoices.map((rv) => (
+                <option key={rv.voice.name} value={rv.voice.name}>
+                  {rv.voice.name} ({rv.voice.lang}) — {rv.qualityLabel}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {/* Speed + Test */}
+        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-semibold text-slate-600">Speed</span>
+            <input
+              type="range"
+              min={0.65}
+              max={1.25}
+              step={0.05}
+              value={progress.speechRate}
+              onChange={(e) => onChangeSpeechRate(Number(e.target.value))}
+              className="w-44"
+            />
+            <span className="text-sm font-mono font-semibold text-slate-800 tabular-nums">{progress.speechRate.toFixed(2)}×</span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {lastVoiceSource && (
+              <span className="text-xs text-slate-500">
+                Played via: <strong className="text-slate-700">{lastVoiceSource === 'studio' ? 'Studio Hochdeutsch' : 'Device Voice'}</strong>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={testVoice}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
+            >
+              {testingVoice === 'loading' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Volume2 className="w-3.5 h-3.5" />}
+              {testingVoice === 'idle' ? 'Test German Voice' : testingVoice === 'loading' ? 'Generating...' : 'Stop Test'}
+            </button>
+          </div>
         </div>
       </div>
 

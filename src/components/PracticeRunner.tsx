@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, RotateCcw, Shuffle, XCircle } from 'lucide-react';
 import { Level, PracticeQuestion } from '../types/academy';
+import { shuffleArray } from '../utils/random';
 import { AudioButton } from './AudioButton';
 
 interface PracticeRunnerProps {
@@ -21,7 +22,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   onAllCorrect,
 }) => {
   const [levelFilter, setLevelFilter] = useState<'All' | Level>('All');
-  const [shuffleKey, setShuffleKey] = useState(0);
+  const [shuffleKey, setShuffleKey] = useState(() => Math.random());
   const [pageSize, setPageSize] = useState(defaultPageSize);
   const [page, setPage] = useState(0);
 
@@ -32,16 +33,12 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   const showControls = questions.length > 10;
 
   const filteredQuestions = useMemo(() => {
+    void shuffleKey;
     const base =
       levelFilter === 'All' ? questions : questions.filter((q) => q.level === levelFilter);
-    if (shuffleKey === 0) return base;
-    const arr = [...base];
-    for (let i = arr.length - 1; i > 0; i--) {
-      const seed = Math.sin((i + 1) * (shuffleKey + 13.7)) * 10000;
-      const j = Math.floor((seed - Math.floor(seed)) * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
+    return shuffleArray(base).map((q) =>
+      q.options && q.options.length > 1 ? { ...q, options: shuffleArray(q.options) } : q
+    );
   }, [questions, levelFilter, shuffleKey]);
 
   const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / pageSize));
@@ -88,7 +85,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   };
 
   const handleShuffle = () => {
-    setShuffleKey((k) => k + 1);
+    setShuffleKey(Math.random());
     setPage(0);
   };
 
@@ -133,16 +130,18 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 <option value={50}>50 / page</option>
                 <option value={Math.max(100, filteredQuestions.length)}>Show all ({filteredQuestions.length})</option>
               </select>
-
-              <button
-                type="button"
-                onClick={handleShuffle}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Shuffle className="w-3.5 h-3.5" />
-                Shuffle
-              </button>
             </>
+          )}
+
+          {questions.length > 1 && (
+            <button
+              type="button"
+              onClick={handleShuffle}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              Reshuffle
+            </button>
           )}
 
           {totalAnswered > 0 && (

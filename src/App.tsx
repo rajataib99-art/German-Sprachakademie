@@ -37,6 +37,7 @@ import {
   saveProgress,
   SrsRating,
 } from './utils/storage';
+import { setAudioPreferences } from './utils/speech';
 import { STUDY_PLAN_112 } from './data/plannerData';
 import { DashboardView } from './components/DashboardView';
 import { CheatSheetsView } from './components/CheatSheetsView';
@@ -111,6 +112,14 @@ export default function App() {
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
+
+  useEffect(() => {
+    setAudioPreferences({
+      engine: progress.audioEngine || 'studio',
+      studioVoice: progress.studioVoice || 'Kore',
+      browserVoiceName: progress.browserVoiceName || '',
+    });
+  }, [progress.audioEngine, progress.studioVoice, progress.browserVoiceName]);
 
   const navigate = (section: NavSection) => {
     setActive(section);
@@ -421,6 +430,7 @@ export default function App() {
               onImport={(data) => setProgress({ ...createInitialState(), ...data })}
               onReset={() => setProgress(createInitialState())}
               onChangeSpeechRate={(rate) => setProgress((p) => ({ ...p, speechRate: rate }))}
+              onChangeAudioPrefs={(prefs) => setProgress((p) => ({ ...p, ...prefs }))}
             />
           )}
         </main>

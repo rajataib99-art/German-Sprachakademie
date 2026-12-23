@@ -8,6 +8,7 @@ import {
   WRITING_TASKS,
 } from '../data/skillsData';
 import { Level, PracticeQuestion } from '../types/academy';
+import { shuffleArray } from '../utils/random';
 import { getSpeechRecognition, isTtsSupported, speakGerman, stopSpeaking } from '../utils/speech';
 import { AudioButton } from './AudioButton';
 import { PracticeRunner } from './PracticeRunner';
@@ -229,31 +230,102 @@ export const ReadingView: React.FC<{
   );
 };
 
-/* ───────────── 2. LISTENING VIEW ───────────── */
+/* ───────────── 2. LISTENING VIEW (150 items: 50 A1 · 50 A2 · 50 B1) ───────────── */
 export const ListeningView: React.FC<{
   speechRate: number;
   onAnswer: (q: PracticeQuestion, answer: string, isCorrect: boolean) => void;
   onMarkDone: (id: string) => void;
   completedIds: string[];
 }> = ({ speechRate, onAnswer, onMarkDone, completedIds }) => {
+  const PAGE_SIZE = 12;
+  const [levelFilter, setLevelFilter] = useState<'ALL' | Level>('ALL');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
   const [selectedId, setSelectedId] = useState(LISTENING_ACTIVITIES[0].id);
   const [rate, setRate] = useState(speechRate);
-  const [playing, setPlaying] = useState(false);
+  const [audioStatus, setAudioStatus] = useState<'idle' | 'loading' | 'playing'>('idle');
   const [showScript, setShowScript] = useState(false);
   const [showEn, setShowEn] = useState(false);
+  const [showVocab, setShowVocab] = useState(false);
 
-  const act = LISTENING_ACTIVITIES.find((l) => l.id === selectedId) || LISTENING_ACTIVITIES[0];
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return LISTENING_ACTIVITIES.filter((l) => {
+      if (levelFilter !== 'ALL' && l.level !== levelFilter) return false;
+      if (!q) return true;
+      return (
+        l.title.toLowerCase().includes(q) ||
+        l.situation.toLowerCase().includes(q) ||
+        l.speakers.toLowerCase().includes(q) ||
+        l.vocabNotes.some((v) => v.word.toLowerCase().includes(q) || v.meaning.toLowerCase().includes(q))
+      );
+    });
+  }, [levelFilter, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const pageItems = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+
+  const act = filtered.find((l) => l.id === selectedId) || filtered[0] || LISTENING_ACTIVITIES[0];
+  const currentIdx = filtered.findIndex((l) => l.id === act.id);
   const fullScript = act.scriptLines.map((l) => l.de).join(' ');
+
+  const counts = useMemo(() => {
+    const byLevel = { A1: 0, A2: 0, B1: 0 };
+    const doneByLevel = { A1: 0, A2: 0, B1: 0 };
+    LISTENING_ACTIVITIES.forEach((l) => {
+      byLevel[l.level] += 1;
+      if (completedIds.includes(l.id)) doneByLevel[l.level] += 1;
+    });
+    return { byLevel, doneByLevel };
+  }, [completedIds]);
+
+  const selectTrack = (id: string) => {
+    stopSpeaking();
+    setAudioStatus('idle');
+    setSelectedId(id);
+    setShowScript(false);
+    setShowEn(false);
+    setShowVocab(false);
+  };
+
+  const pickRandomUncompleted = () => {
+    const pool = filtered.length > 0 ? filtered : LISTENING_ACTIVITIES;
+    const unseen = pool.filter((l) => !completedIds.includes(l.id));
+    const source = unseen.length > 0 ? unseen : pool;
+    const chosen = source[Math.floor(Math.random() * source.length)];
+    const idxInFiltered = filtered.findIndex((l) => l.id === chosen.id);
+    if (idxInFiltered >= 0) setPage(Math.floor(idxInFiltered / PAGE_SIZE));
+    selectTrack(chosen.id);
+  };
+
+  const goStep = (delta: number) => {
+    if (filtered.length === 0) return;
+    const nextIdx = (currentIdx + delta + filtered.length) % filtered.length;
+    setPage(Math.floor(nextIdx / PAGE_SIZE));
+    selectTrack(filtered[nextIdx].id);
+  };
 
   const playAudio = () => {
     if (!isTtsSupported()) return;
-    if (playing) {
+    if (audioStatus !== 'idle') {
       stopSpeaking();
-      setPlaying(false);
-    } else {
-      setPlaying(true);
-      speakGerman(fullScript, rate, () => setPlaying(false));
+      setAudioStatus('idle');
+      return;
     }
+    setAudioStatus('loading');
+    speakGerman(fullScript, {
+      rate,
+      style:
+        act.level === 'A1'
+          ? 'Warm, crystal-clear native Standard German (Hochdeutsch) speaker at a gentle learner pace, authentic pronunciation.'
+          : act.level === 'A2'
+            ? 'Natural, clear native Standard German (Hochdeutsch) everyday conversation or announcement.'
+            : 'Authentic, articulate native Standard German (Hochdeutsch) radio broadcast and interview delivery.',
+      onLoading: () => setAudioStatus('loading'),
+      onStart: () => setAudioStatus('playing'),
+      onEnd: () => setAudioStatus('idle'),
+    });
   };
 
   const questions: PracticeQuestion[] = act.questions.map((q) => ({
@@ -267,46 +339,156 @@ export const ListeningView: React.FC<{
     answer: q.options[q.correctIndex],
     translation: act.title,
     explanation: q.explanation,
-    difficulty: 'medium',
+    difficulty: act.level === 'A1' ? 'easy' : act.level === 'A2' ? 'medium' : 'hard',
   }));
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Listening Practice (Hörverstehen)</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Audio is generated live with your browser’s synthetic German voice (de-DE text-to-speech).
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {LISTENING_ACTIVITIES.map((l) => (
-          <button
-            key={l.id}
-            type="button"
-            onClick={() => {
-              stopSpeaking();
-              setPlaying(false);
-              setSelectedId(l.id);
-              setShowScript(false);
-              setShowEn(false);
-            }}
-            className={`px-3.5 py-2 text-xs font-medium rounded-lg border cursor-pointer ${
-              l.id === act.id
-                ? 'bg-blue-700 text-white border-blue-700'
-                : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
-            }`}
-          >
-            {l.level} · {l.title} {completedIds.includes(l.id) ? '✓' : ''}
-          </button>
-        ))}
-      </div>
-
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-xs text-blue-700 font-medium">{act.level} · {act.speakers} · Synthetic German Speech</div>
-          <h2 className="text-xl font-semibold text-slate-900 mt-0.5">{act.title}</h2>
-          <p className="text-sm text-slate-600">{act.situation}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Listening Practice (Hörverstehen)</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {LISTENING_ACTIVITIES.length} real-world audio exercises ({counts.byLevel.A1} A1 · {counts.byLevel.A2} A2 · {counts.byLevel.B1} B1) powered by native Hochdeutsch audio.
+          </p>
+        </div>
+        <div className="text-xs font-medium text-slate-600 tabular-nums">
+          Completed: <strong className="text-slate-900">{completedIds.filter((id) => id.startsWith('LS-')).length}</strong> / {LISTENING_ACTIVITIES.length}
+        </div>
+      </div>
+
+      {/* Filters & Search */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5">
+            {(['ALL', 'A1', 'A2', 'B1'] as const).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => {
+                  setLevelFilter(lvl);
+                  setPage(0);
+                }}
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer tabular-nums ${
+                  levelFilter === lvl
+                    ? 'bg-blue-700 text-white border-blue-700'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-400'
+                }`}
+              >
+                {lvl === 'ALL'
+                  ? `All (${LISTENING_ACTIVITIES.length})`
+                  : `${lvl} (${counts.doneByLevel[lvl]}/${counts.byLevel[lvl]})`}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(0);
+              }}
+              placeholder="Search topic, place, speaker..."
+              className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white w-56"
+            />
+            <button
+              type="button"
+              onClick={pickRandomUncompleted}
+              className="px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 hover:border-blue-500 rounded-lg cursor-pointer"
+            >
+              Random Next
+            </button>
+          </div>
+        </div>
+
+        {/* Paginated Track Grid */}
+        {pageItems.length === 0 ? (
+          <p className="text-xs text-slate-500 py-4 text-center">No listening tracks match your search.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {pageItems.map((l) => {
+              const done = completedIds.includes(l.id);
+              const selected = l.id === act.id;
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => selectTrack(l.id)}
+                  className={`text-left px-3 py-2.5 text-xs rounded-lg border transition-colors cursor-pointer ${
+                    selected
+                      ? 'bg-blue-700 text-white border-blue-700'
+                      : done
+                        ? 'bg-emerald-50/70 text-slate-800 border-emerald-200 hover:border-emerald-400'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`font-mono font-semibold text-[11px] ${selected ? 'text-blue-100' : 'text-blue-700'}`}>
+                      {l.level} · {l.speakers}
+                    </span>
+                    {done && <span className={`font-bold ${selected ? 'text-white' : 'text-emerald-700'}`}>✓</span>}
+                  </div>
+                  <div className="font-semibold mt-0.5 truncate">{l.title}</div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-600 tabular-nums">
+            <span>
+              Page {safePage + 1} of {totalPages} ({filtered.length} tracks)
+            </span>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                disabled={safePage === 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                className="px-3 py-1 border border-slate-200 rounded bg-white disabled:opacity-40 cursor-pointer"
+              >
+                Prev Page
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages - 1}
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                className="px-3 py-1 border border-slate-200 rounded bg-white disabled:opacity-40 cursor-pointer"
+              >
+                Next Page
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Active Listening Card */}
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="text-xs text-blue-700 font-medium">
+              {act.level} · {act.speakers} · Track {currentIdx >= 0 ? currentIdx + 1 : 1} of {filtered.length}
+            </div>
+            <h2 className="text-xl font-semibold text-slate-900 mt-0.5">{act.title}</h2>
+            <p className="text-sm text-slate-600">{act.situation}</p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => goStep(-1)}
+              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+            >
+              ← Prev
+            </button>
+            <button
+              type="button"
+              onClick={() => goStep(1)}
+              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+            >
+              Next →
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
@@ -316,8 +498,8 @@ export const ListeningView: React.FC<{
             disabled={!isTtsSupported()}
             className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:bg-slate-400 rounded-lg cursor-pointer"
           >
-            {playing ? <Square className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
-            {playing ? 'Stop Audio' : 'Play Listening Audio'}
+            {audioStatus !== 'idle' ? <Square className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
+            {audioStatus === 'loading' ? 'Loading Audio...' : audioStatus === 'playing' ? 'Stop Audio' : 'Play Listening Audio'}
           </button>
 
           <select
@@ -345,10 +527,29 @@ export const ListeningView: React.FC<{
           >
             {showEn ? 'Hide Translation' : 'Show Translation'}
           </button>
+
+          <button
+            type="button"
+            onClick={() => setShowVocab((s) => !s)}
+            className="px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg cursor-pointer"
+          >
+            {showVocab ? 'Hide Key Vocab' : 'Key Vocab'}
+          </button>
         </div>
 
         {!isTtsSupported() && (
-          <p className="text-xs text-rose-700">Your browser does not support speech synthesis — reveal the transcript below to practice reading comprehension.</p>
+          <p className="text-xs text-rose-700">Your browser does not support audio playback — reveal the transcript below to practice reading comprehension.</p>
+        )}
+
+        {showVocab && act.vocabNotes.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {act.vocabNotes.map((v) => (
+              <div key={v.word} className="px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-lg text-xs">
+                <strong className="text-blue-900">{v.word}</strong>
+                <span className="text-slate-600 ml-1.5">— {v.meaning}</span>
+              </div>
+            ))}
+          </div>
         )}
 
         {showScript && (
@@ -364,6 +565,7 @@ export const ListeningView: React.FC<{
       </div>
 
       <PracticeRunner
+        key={act.id}
         title="Listening Questions"
         questions={questions}
         speechRate={rate}
@@ -937,6 +1139,7 @@ export const DialoguesView: React.FC<{
   const pageItems = filteredDialogues.slice(safePage * pageSize, (safePage + 1) * pageSize);
 
   const d = DIALOGUES_DB.find((x) => x.id === selectedId) || filteredDialogues[0] || DIALOGUES_DB[0];
+  const quizOptions = useMemo(() => shuffleArray(d.missingWordQuiz.options), [d.id, d.missingWordQuiz.options]);
   const quizCorrect = quizChoice === d.missingWordQuiz.answer;
 
   return (
@@ -1130,7 +1333,7 @@ export const DialoguesView: React.FC<{
           <div className="text-xs font-semibold text-slate-500">Quick Dialogue Gap-Fill</div>
           <p className="text-sm font-medium text-slate-900">{d.missingWordQuiz.maskedDe}</p>
           <div className="flex flex-wrap gap-2">
-            {d.missingWordQuiz.options.map((opt) => (
+            {quizOptions.map((opt) => (
               <button
                 key={opt}
                 type="button"

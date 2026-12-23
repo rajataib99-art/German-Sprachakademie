@@ -15,6 +15,9 @@ import {
   expandWritingTasks,
 } from './skillsExpander';
 import { expandDialogues500 } from './dialoguesExpander';
+import { LISTENING_BANK_A1 } from './listeningBankA1';
+import { LISTENING_BANK_A2 } from './listeningBankA2';
+import { LISTENING_BANK_B1 } from './listeningBankB1';
 
 // ───────── SENTENCE BUILDER ─────────
 export const SENTENCE_EXERCISES: SentenceExercise[] = [
@@ -249,8 +252,8 @@ However, workplace psychologists warn of the downsides. Those who rarely come to
 
 export const READING_PASSAGES: ReadingPassage[] = expandReadingPassages(RAW_READING_PASSAGES);
 
-// ───────── LISTENING ACTIVITIES (Web Speech API de-DE TTS) ─────────
-export const LISTENING_ACTIVITIES: ListeningActivity[] = [
+// ───────── LISTENING ACTIVITIES (150 total: 50 A1 + 50 A2 + 50 B1) ─────────
+const RAW_LISTENING_ACTIVITIES: ListeningActivity[] = [
   {
     id: 'LS-A1-1',
     level: 'A1',
@@ -313,6 +316,15 @@ export const LISTENING_ACTIVITIES: ListeningActivity[] = [
       { id: 'LS-B1-1-Q2', question: 'Warum hat er ursprünglich angefangen?', options: ['Für eine bessere Bezahlung', 'Um Menschen kennenzulernen und etwas Sinnvolles zu tun', 'Wegen eines Praktikums'], correctIndex: 1, explanation: 'He wanted to meet people in a new city and do something meaningful.' },
     ],
   },
+];
+
+export const LISTENING_ACTIVITIES: ListeningActivity[] = [
+  RAW_LISTENING_ACTIVITIES[0],
+  ...LISTENING_BANK_A1,
+  RAW_LISTENING_ACTIVITIES[1],
+  ...LISTENING_BANK_A2,
+  RAW_LISTENING_ACTIVITIES[2],
+  ...LISTENING_BANK_B1,
 ];
 
 // ───────── WRITING TASKS ─────────

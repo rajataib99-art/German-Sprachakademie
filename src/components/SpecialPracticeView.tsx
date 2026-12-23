@@ -4,6 +4,7 @@ import { CHEAT_SHEET_QUIZZES_50 } from '../data/cheatSheetQuizzes';
 import { CURRICULUM_LESSONS } from '../data/curriculumData';
 import { GRAMMAR_TOPICS } from '../data/grammarData';
 import { Level, PracticeQuestion } from '../types/academy';
+import { shuffleArray } from '../utils/random';
 import { AudioButton } from './AudioButton';
 import { PracticeRunner } from './PracticeRunner';
 
@@ -72,7 +73,7 @@ export const SpecialPracticeView: React.FC<{
   const [poolKey, setPoolKey] = useState<PoolKey>('all');
   const [levelFilter, setLevelFilter] = useState<'All' | Level>('All');
   const [sprintSize, setSprintSize] = useState<number>(25);
-  const [seed, setSeed] = useState(0);
+  const [seed, setSeed] = useState(() => Math.random());
 
   // Timed blitz state
   const [timerMode, setTimerMode] = useState<0 | 60 | 180>(0);
@@ -83,7 +84,7 @@ export const SpecialPracticeView: React.FC<{
 
   // Think in German filters
   const [thinkLevel, setThinkLevel] = useState<'All' | Level>('All');
-  const [thinkSeed, setThinkSeed] = useState(0);
+  const [thinkSeed, setThinkSeed] = useState(() => Math.random());
   const [revealed, setRevealed] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
@@ -123,30 +124,19 @@ export const SpecialPracticeView: React.FC<{
   }, [poolKey]);
 
   const activeQuestions = useMemo(() => {
+    void seed;
     const filtered =
       levelFilter === 'All' ? masterPool : masterPool.filter((q) => q.level === levelFilter);
-    const arr = [...filtered];
-    for (let i = arr.length - 1; i > 0; i--) {
-      const s = Math.sin((i + 1) * (seed + 23.7)) * 10000;
-      const j = Math.floor((s - Math.floor(s)) * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr.slice(0, Math.min(sprintSize, arr.length));
+    return shuffleArray(filtered).slice(0, Math.min(sprintSize, filtered.length));
   }, [masterPool, levelFilter, sprintSize, seed]);
 
   const visibleThinkPrompts = useMemo(() => {
+    void thinkSeed;
     const base =
       thinkLevel === 'All'
         ? THINK_IN_GERMAN
         : THINK_IN_GERMAN.filter((p) => p.level === thinkLevel);
-    if (thinkSeed === 0) return base;
-    const arr = [...base];
-    for (let i = arr.length - 1; i > 0; i--) {
-      const s = Math.sin((i + 1) * (thinkSeed + 11.9)) * 10000;
-      const j = Math.floor((s - Math.floor(s)) * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
+    return shuffleArray(base);
   }, [thinkLevel, thinkSeed]);
 
   const totalBankSize =
@@ -157,7 +147,7 @@ export const SpecialPracticeView: React.FC<{
   const launchSprint = (nextPool: PoolKey = poolKey, duration: 0 | 60 | 180 = timerMode) => {
     setPoolKey(nextPool);
     setTimerMode(duration);
-    setSeed((s) => s + 1);
+    setSeed(Math.random());
     setBlitzCorrect(0);
     setBlitzAttempted(0);
     if (duration > 0) {
